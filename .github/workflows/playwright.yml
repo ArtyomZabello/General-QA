@@ -1,0 +1,93 @@
+name: Playwright Tests & Security CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# Explicitly define permissions for security scanners and GitHub Pages deployment
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  # 1. Code Quality Job (Linting and Formatting)
+  lint-and-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: 'npm'
+      - run: npm ci
+      - name: Run ESLint
+        run: npm run lint
+      - name: Check Code Formatting (Prettier)
+        run: npm run format:check
+
+  # 2. Passive Security Scan (DevSecOps) - Safe from WAF blocks
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: 'npm'
+      - run: npm ci
+      
+      # Software Composition Analysis (SCA): Fails only on High/Critical vulnerabilities
+      - name: Dependency Vulnerability Audit (SCA)
+        run: npm audit --audit-level=high
+
+      # Secret Scanning (TruffleHog): Prevents accidental commits of API keys, tokens, or passwords
+      - name: Secret Scanning (TruffleHog)
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.repository.default_branch }}
+          head: HEAD
+          extra_args: --only-verified
+
+  # 3. Playwright Tests Job (runs only after successful linting and security checks)
+  playwright-tests:
+    needs: [lint-and-format, security-scan]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: 'npm'
+      - run: npm ci
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright tests
+        run: npx playwright test
+      - name: Upload Playwright Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
+  # 4. GitHub Pages Deployment Job (only on push to main branch)
+  deploy-reports:
+    if: always() && github.ref == 'refs/heads/main'
+    needs: playwright-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Playwright Report
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+      - name: Deploy to GitHub Pages 🚀
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./playwright-report
