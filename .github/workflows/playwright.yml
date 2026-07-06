@@ -2,9 +2,9 @@ name: Playwright Tests & Security CI/CD
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 # Explicitly define permissions for security scanners and GitHub Pages deployment
 permissions:
@@ -38,7 +38,7 @@ jobs:
           node-version: lts/*
           cache: 'npm'
       - run: npm ci
-      
+
       # Software Composition Analysis (SCA): Fails only on High/Critical vulnerabilities
       - name: Dependency Vulnerability Audit (SCA)
         run: npm audit --audit-level=high
