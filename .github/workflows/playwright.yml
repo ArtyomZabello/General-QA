@@ -32,7 +32,10 @@ jobs:
   security-scan:
     runs-on: ubuntu-latest
     steps:
+      # Fetch full history so TruffleHog can scan without base/head commit errors
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -48,8 +51,6 @@ jobs:
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          base: ${{ github.event.repository.default_branch }}
-          head: HEAD
           extra_args: --only-verified
 
   # 3. Playwright Tests Job (runs only after successful linting and security checks)
