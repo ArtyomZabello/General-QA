@@ -8,7 +8,7 @@
 
 > **📊 [View Latest Playwright HTML Report](https://artyomzabello.github.io/General-QA/)**
 >
-> The HTML report is **generated automatically after every CI run** and **deployed to GitHub Pages** via the `deploy-reports` job in the pipeline. No manual steps required — open the link to inspect traces, screenshots, and nested test steps from the latest `main` build.
+> The HTML report is **automatically generated and deployed to GitHub Pages upon every successful push to the `main` branch** via the `deploy-reports` job in the pipeline. No manual steps required — open the link to inspect traces, screenshots, and nested test steps from the latest green build.
 
 ---
 
@@ -90,7 +90,21 @@ npm run lint          # ESLint
 npm run lint:fix      # ESLint auto-fix
 npm run format        # Prettier write
 npm run format:check  # Prettier check (used in CI)
+npx tsc --noEmit      # TypeScript type check (used in CI)
 ```
+
+---
+
+## Quality Gates / Definition of Done (DoD)
+
+All quality gates must pass before the project is considered merge-ready:
+
+| Gate       | Command                | Status        |
+| ---------- | ---------------------- | ------------- |
+| ESLint     | `npm run lint`         | ✅ PASS       |
+| Prettier   | `npm run format:check` | ✅ PASS       |
+| TypeScript | `npx tsc --noEmit`     | ✅ PASS       |
+| E2E Tests  | `npx playwright test`  | ✅ PASS (4/4) |
 
 ---
 
@@ -102,8 +116,8 @@ Every `push` and `pull_request` to `main` triggers `.github/workflows/playwright
 ┌─────────────────┐     ┌─────────────────┐
 │  lint-and-format │     │  security-scan   │
 │  ESLint + Prettier│     │  npm audit (SCA) │
-└────────┬────────┘     │  TruffleHog      │
-         │              └────────┬─────────┘
+│  + tsc --noEmit   │     │  TruffleHog      │
+└────────┬────────┘     └────────┬─────────┘
          └──────────┬───────────┘
                     ▼
          ┌─────────────────────┐

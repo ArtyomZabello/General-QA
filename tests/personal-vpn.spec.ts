@@ -76,42 +76,29 @@ test.describe('Personal VPN Purchase E2E Matrix', () => {
 
       const email = generateTestEmail();
 
-      await test.step('Open Personal VPN landing page', async () => {
-        await personalVpnPage.open();
-      });
+      await personalVpnPage.open();
 
-      await test.step(`Select "${plan.name}" plan`, async () => {
-        await personalVpnPage.selectPlan(plan.name);
-        await expect(personalVpnPage.planOption(plan.name)).toBeChecked();
-      });
+      await personalVpnPage.selectPlan(plan.name);
+      await expect(personalVpnPage.planOption(plan.name)).toBeChecked();
 
-      await test.step('Submit step 1 and open payment method selection', async () => {
-        await personalVpnPage.emailInput.fill(email);
-        await personalVpnPage.confirmPlanButton.click();
-        await expect(page).toHaveURL(/\/payment\//);
-        await expect(page.getByRole('heading', { name: 'Choose payment method' })).toBeVisible();
-      });
+      await personalVpnPage.emailInput.fill(email);
+      await personalVpnPage.confirmPlanButton.click();
+      await expect(page).toHaveURL(/\/payment\//);
+      await expect(page.getByRole('heading', { name: 'Choose payment method' })).toBeVisible();
 
-      await test.step(`Select "${method.name}" payment method`, async () => {
-        await personalVpnPage.selectPaymentMethod(method.name);
-        await expect(personalVpnPage.paymentMethodOption(method.name)).toBeChecked();
-      });
+      await personalVpnPage.selectPaymentMethod(method.name);
+      await expect(personalVpnPage.paymentMethodOption(method.name)).toBeChecked();
 
-      const gatewayPage = await test.step('Proceed to external payment gateway', async () => {
-        const [redirectedPage] = await Promise.all([
-          waitForPaymentGatewayRedirect(page, context, GATEWAY_REDIRECT_TIMEOUT_MS),
-          personalVpnPage.proceedToPayment(),
-        ]);
-        return redirectedPage;
-      });
+      const [gatewayPage] = await Promise.all([
+        waitForPaymentGatewayRedirect(page, context, GATEWAY_REDIRECT_TIMEOUT_MS),
+        personalVpnPage.proceedToPayment(),
+      ]);
 
-      await test.step('Verify payment gateway URL', async () => {
-        await expect(gatewayPage).toHaveURL(isExternalPaymentGatewayUrl, {
-          timeout: GATEWAY_REDIRECT_TIMEOUT_MS,
-        });
-        await expect(gatewayPage).toHaveURL(method.expectedUrlPattern, {
-          timeout: GATEWAY_REDIRECT_TIMEOUT_MS,
-        });
+      await expect(gatewayPage).toHaveURL(isExternalPaymentGatewayUrl, {
+        timeout: GATEWAY_REDIRECT_TIMEOUT_MS,
+      });
+      await expect(gatewayPage).toHaveURL(method.expectedUrlPattern, {
+        timeout: GATEWAY_REDIRECT_TIMEOUT_MS,
       });
     });
   }

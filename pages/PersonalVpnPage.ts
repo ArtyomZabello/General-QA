@@ -113,27 +113,20 @@ export class PersonalVpnPage extends BasePage {
   /**
    * Submits step 2 and proceeds to the external payment provider.
    *
-   * Accepts terms via DOM click because the native checkbox is visually hidden,
-   * then triggers `form.requestSubmit()` to initiate the gateway redirect.
+   * Accepts terms via `locator.evaluate()` because the native checkbox is visually hidden,
+   * then clicks the step-2 submit button to initiate the gateway redirect.
    *
-   * @returns Resolves when the form submission has been dispatched.
+   * @returns Resolves when the submit button has been clicked.
    */
   async proceedToPayment(): Promise<void> {
     await test.step('Proceed to external payment provider', async () => {
-      await this.paymentForm.evaluate(() => {
-        const terms = document.querySelector('#qa-checkbox-terms') as HTMLInputElement | null;
-        if (terms && !terms.checked) {
-          terms.click();
-        }
-
-        const submitButton = document.querySelector(
-          '#PPG button[type="submit"][data-step="2"]',
-        ) as HTMLButtonElement | null;
-        const form = document.getElementById('PPG') as HTMLFormElement | null;
-        if (form && submitButton) {
-          form.requestSubmit(submitButton);
+      const termsCheckbox = this.page.locator('#qa-checkbox-terms');
+      await termsCheckbox.evaluate((element) => {
+        if (element instanceof HTMLInputElement && !element.checked) {
+          element.click();
         }
       });
+      await this.proceedToPaymentButton.click();
     });
   }
 

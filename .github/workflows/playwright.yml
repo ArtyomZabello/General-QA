@@ -27,6 +27,8 @@ jobs:
         run: npm run lint
       - name: Check Code Formatting (Prettier)
         run: npm run format:check
+      - name: Run TypeScript Type Check (tsc)
+        run: npx tsc --noEmit
 
   # 2. Passive Security Scan (DevSecOps) - Safe from WAF blocks
   security-scan:
@@ -48,7 +50,7 @@ jobs:
 
       # Secret Scanning (TruffleHog): Prevents accidental commits of API keys, tokens, or passwords
       - name: Secret Scanning (TruffleHog)
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@v3.82.6
         with:
           path: ./
           extra_args: --only-verified
@@ -78,7 +80,7 @@ jobs:
 
   # 4. GitHub Pages Deployment Job (only on push to main branch)
   deploy-reports:
-    if: always() && github.ref == 'refs/heads/main'
+    if: success() && github.ref == 'refs/heads/main'
     needs: playwright-tests
     runs-on: ubuntu-latest
     steps:
